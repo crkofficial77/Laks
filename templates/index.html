@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Lucky 9 Casino Online</title>
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+<style>
+body{background:#0b3d0b;font-family:Arial;color:white;text-align:center;}
+.container{width:720px;margin:auto;margin-top:40px;background:#145214;padding:30px;border-radius:15px;box-shadow:0 0 25px black;}
+h1{color:gold;}
+.cards img{width:90px;margin:6px;}
+button{padding:12px 30px;font-size:18px;background:gold;border:none;border-radius:8px;cursor:pointer;margin-top:10px;}
+button:hover{background:orange;}
+input{padding:10px;font-size:16px;}
+#winner{font-size:30px;color:gold;margin-top:20px;}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>🎰 Lucky 9 Casino</h1>
+
+<div id="lobby">
+<input id="room" placeholder="Room name"><br><br>
+<button onclick="join()">Join Game</button>
+<h2 id="status"></h2>
+</div>
+
+<div id="game" style="display:none;">
+<h2>Player 1</h2>
+<div id="p1Cards" class="cards"></div>
+<div id="p1Score"></div>
+
+<h2>Player 2</h2>
+<div id="p2Cards" class="cards"></div>
+<div id="p2Score"></div>
+
+<br>
+<button onclick="startGame()">Start</button>
+<button onclick="hit()">Hit</button>
+<button onclick="fight()">Fight</button>
+<br>
+<button onclick="playAgain()">Play Again</button>
+<button onclick="goHome()">Return</button>
+
+<h2 id="winner"></h2>
+</div>
+</div>
+
+<script>
+var socket = io();
+var room = "";
+
+function join(){
+    room = document.getElementById("room").value
+    socket.emit("join",{room:room})
+}
+
+socket.on("waiting",()=>{document.getElementById("status").innerHTML="Waiting..."})
+socket.on("start",()=>{
+    document.getElementById("lobby").style.display="none"
+    document.getElementById("game").style.display="block"
+})
+
+function startGame(){socket.emit("start_game",{room:room})}
+function hit(){socket.emit("hit",{room:room})}
+function fight(){socket.emit("fight",{room:room})}
+
+function backCard(){return "https://deckofcardsapi.com/static/img/back.png"}
+
+socket.on("update_cards",(data)=>{
+    let p1="", p2=""
+    for(let i=0;i<data.players.p1.count;i++){p1 += "<img src='"+backCard()+"'>"}
+    for(let i=0;i<data.players.p2.count;i++){p2 += "<img src='"+backCard()+"'>"}
+    document.getElementById("p1Cards").innerHTML = p1
+    document.getElementById("p2Cards").innerHTML = p2
+})
+
+function cardImage(code){return "https://deckofcardsapi.com/static/img/" + code + ".png"}
+
+socket.on("reveal",(data)=>{
+    let p1="", p2=""
+    data.p1_cards.forEach(c=>{p1 += "<img src='"+cardImage(c.code)+"'>"})
+    data.p2_cards.forEach(c=>{p2 += "<img src='"+cardImage(c.code)+"'>"})
+    document.getElementById("p1Cards").innerHTML = p1
+    document.getElementById("p2Cards").innerHTML = p2
+    document.getElementById("p1Score").innerHTML = "Score: "+data.p1_score
+    document.getElementById("p2Score").innerHTML = "Score: "+data.p2_score
+    document.getElementById("winner").innerHTML = data.winner
+})
+
+function playAgain(){
+    document.getElementById("winner").innerHTML=""
+    document.getElementById("p1Score").innerHTML=""
+    document.getElementById("p2Score").innerHTML=""
+    startGame()
+}
+
+function goHome(){
+    location.reload()
+}
+</script>
+</body>
+</html>
